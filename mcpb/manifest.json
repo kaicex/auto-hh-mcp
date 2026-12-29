@@ -1,0 +1,18 @@
+{
+  "manifest_version": "0.3",
+  "name": "auto-hh",
+  "display_name": "Auto-HH",
+  "version": "1.3.0",
+  "description": "Подбор вакансий на hh.ru и подготовка сопроводительных писем через расширение Auto-HH. Отправка требует отдельного разрешения.",
+  "author": {"name": "kaicex", "url": "https://github.com/kaicex"},
+  "homepage": "https://github.com/kaicex/auto-hh-mcp",
+  "server": {
+    "type": "node",
+    "entry_point": "server/auto-hh.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/auto-hh.cjs"]
+    }
+  },
+  "compatibility": {"platforms":["darwin","win32"],"runtimes":{"node":">=22"}}
+}
