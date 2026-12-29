@@ -1,6 +1,6 @@
 {
   "name":"auto-hh-mcp",
-  "version":"1.3.0",
+  "version":"1.4.0",
   "description":"Local MCP server for Auto-HH browser extension, Claude and Codex",
   "bin":{"auto-hh-mcp":"auto-hh.cjs"},
   "files":["auto-hh.cjs","Install.command"],

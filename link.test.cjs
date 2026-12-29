@@ -19,3 +19,22 @@ test('link is private to one extension, expires, and cannot grant trusted access
  time=901000;
  assert.throws(()=>s.call('auto_hh_read',{}));
 });
+test('one approval survives restart and cannot authorize history or sending',async t=>{
+ const fs=require('node:fs'),dir=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'hh-preview-'));
+ const {trusted}=require('./auto-hh.cjs');
+ const s=await session(Date.now,trusted(dir,0));t.after(()=>s.close());
+ await s.call('auto_hh_connect',{mode:'link',client:'claude'});
+ const post=async(path,data)=>fetch('http://127.0.0.1:'+path,{method:'POST',headers:{Origin:'chrome-extension://hldmnijkgaiocngachnolfakacejhpfa','Content-Type':'application/json'},body:JSON.stringify(data)});
+ const {code}=await (await post('18747/link',{client:'claude'})).json();
+ const pair=()=>post(code.split('-')[0]+'/batch',{code,op:'pairPreview'});
+ const {key}=await (await pair()).json();
+ assert.match(key,/^[a-f0-9]{64}$/);
+ assert.equal((await pair()).status,403);
+ assert.ok(!fs.existsSync(dir+'/trusted.key'));
+ s.close();
+ const next=trusted(dir,0);t.after(()=>next.close());
+ await assert.rejects(next.call('auto_hh_history',{}));
+ await assert.rejects(next.call('auto_hh_run',{command:'Откликнись на 5 вакансий продуктового дизайнера'}));
+ assert.equal(next.pair(true),key);
+ assert.equal((await next.call('auto_hh_preview',{limit:5})).state,'waiting');
+});
