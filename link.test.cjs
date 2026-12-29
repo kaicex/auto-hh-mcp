@@ -1,0 +1,21 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {session}=require('./auto-hh.cjs');
+test('link is private to one extension, expires, and cannot grant trusted access',async t=>{
+ let time=0;
+ const s=await session(()=>time);t.after(()=>s.close());
+ const result=await s.call('auto_hh_connect',{mode:'link',client:'codex'});
+ assert.equal(result.code,undefined);
+ const origin='chrome-extension://hldmnijkgaiocngachnolfakacejhpfa';
+ const post=(source=origin,port=18748,path='/link',data={client:'codex'})=>fetch('http://127.0.0.1:'+port+path,{method:'POST',headers:{Origin:source,'Content-Type':'application/json'},body:JSON.stringify(data)});
+ assert.equal((await post('https://hh.ru')).status,403);
+ assert.equal((await post('chrome-extension://'+'a'.repeat(32))).status,403);
+ const {code}=await (await post()).json();
+ assert.match(code,/^\d+-A[a-f0-9]{32}$/);
+ assert.equal((await post()).status,403);
+ const batch=data=>post(origin,code.split('-')[0],'/batch',{code,...data});
+ assert.equal((await batch({op:'trust'})).status,403);
+ assert.equal((await batch({op:'offer',mode:'assistant',batch:{cards:[{id:'123'}]}})).status,200);
+ assert.equal(s.call('auto_hh_read',{}).cards.length,1);
+ time=901000;
+ assert.throws(()=>s.call('auto_hh_read',{}));
+});
